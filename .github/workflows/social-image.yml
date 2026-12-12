@@ -1,0 +1,30 @@
+name: Social image
+on:
+  push:
+    paths:
+      - '.github/workflows/social-image.yml'
+      - 'anbgolf-social.svg'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y librsvg2-bin fonts-liberation
+      - run: |
+          rsvg-convert -w 1200 -h 630 anbgolf-social.svg -o anbgolf-share.png
+          python - <<'PY'
+          from pathlib import Path
+          for name in ['index.html','medal.html','stableford.html']:
+              p=Path(name)
+              s=p.read_text()
+              s=s.replace('anbgolf-social.png','anbgolf-share.png').replace('anbgolf-social.svg"><meta property="og:image:width"','anbgolf-share.png"><meta property="og:image:width"')
+              p.write_text(s)
+          PY
+          git config user.name "ANBgolf"
+          git config user.email "actions@users.noreply.github.com"
+          git add anbgolf-share.png index.html medal.html stableford.html
+          git diff --cached --quiet || git commit -m "Publicar imagen social profesional"
+          git push
